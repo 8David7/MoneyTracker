@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💰</text></svg>">
+<style>
+:root{
+  --bg:#f3f5f1; --surface:#ffffff; --text:#1d2a24; --muted:#66766d; --line:#dde4de;
+  --gain:#1f7a4d; --gain-bg:#e3f3ea; --spend:#b8432f; --spend-bg:#f9e7e2; --accent:#1d2a24;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#121815; --surface:#1b241f; --text:#e8efe9; --muted:#93a39a; --line:#2c3a33;
+    --gain:#5fd39a; --gain-bg:#1c3a2b; --spend:#f08c78; --spend-bg:#40231d; --accent:#e8efe9;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121815; --surface:#1b241f; --text:#e8efe9; --muted:#93a39a; --line:#2c3a33;
+  --gain:#5fd39a; --gain-bg:#1c3a2b; --spend:#f08c78; --spend-bg:#40231d; --accent:#e8efe9;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;line-height:1.5}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.tot{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tot span{display:block;color:var(--muted);font-size:.85rem}
+.tot strong{font-size:1.35rem;font-variant-numeric:tabular-nums}
+.tot.gain strong{color:var(--gain)} .tot.spend strong{color:var(--spend)}
+form{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+label{display:flex;flex-direction:column;font-size:.85rem;color:var(--muted);gap:4px}
+input,select{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--gain);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 12px}
+.add{background:var(--accent);color:var(--bg);border-color:var(--accent);align-self:end;font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+.bar input,.bar select{flex:1 1 140px}
+.tablewrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:.85rem;color:var(--muted);font-weight:600;cursor:pointer;user-select:none;white-space:nowrap}
+tbody tr:last-child td{border-bottom:none}
+td.amt{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+th.amt{text-align:right}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.8rem;font-weight:600}
+.tag.gain{background:var(--gain-bg);color:var(--gain)} .tag.spend{background:var(--spend-bg);color:var(--spend)}
+td.amt.gain{color:var(--gain)} td.amt.spend{color:var(--spend)}
+.del{padding:3px 9px;color:var(--spend)}
+td.datecell{vertical-align:top;font-weight:600;white-space:nowrap;border-right:1px solid var(--line)}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.top{display:flex;justify-content:space-between;align-items:start;gap:10px}
+@media(max-width:520px){.totals{gap:6px}.tot{padding:8px 6px}.tot span{font-size:.72rem}.tot strong{font-size:.95rem;overflow-wrap:anywhere}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Money tracker</h1>
+    </div>
+    <button id="theme" type="button" aria-label="Toggle dark mode">🌓</button>
+  </div>
+
+  <section class="totals" aria-live="polite">
+    <div class="tot gain"><span>Total gain</span><strong id="tGain">₹0</strong></div>
+    <div class="tot spend"><span>Total spend</span><strong id="tSpend">₹0</strong></div>
+    <div class="tot"><span>Balance</span><strong id="tBal">₹0</strong></div>
+  </section>
+
+  <form id="form">
+    <label>Date<input type="date" id="date" required></label>
+    <label>Type
+      <select id="type"><option value="spend"selected>Spend</option><option value="gain">Gain</option></select>
+    </label>
+    <label>Description<input type="text" id="desc" placeholder="e.g. Salary, Food" required maxlength="60"></label>
+    <label>Amount (₹)<input type="number" id="amount" min="0.01" step="0.01" required></label>
+    <button class="add" type="submit">Add entry</button>
+  </form>
+
+  <div class="bar">
+    <input type="search" id="search" placeholder="Search description" aria-label="Search">
+    <select id="filter" aria-label="Filter type">
+      <option value="all">All entries</option><option value="gain">Gains only</option><option value="spend">Spends only</option>
+    </select>
+    <button type="button" id="clear">Clear all</button>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead><tr>
+        <th data-key="date">Date ↕</th><th data-key="desc">Description ↕</th>
+        <th class="amt" data-key="amount">Amount ↕</th><th></th>
+      </tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>No entries yet. Add your first one above.</div>
+  </div>
+</main>
+
+<script>
+(function(){
+  var entries = [], sortKey = "date", sortDir = -1, nextId = 1;
+  var $ = function(id){return document.getElementById(id)};
+  var fmt = function(n){return "₹" + n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})};
+
+  var today = new Date().toISOString().slice(0,10);
+  $("date").value = today;
+
+  var STORE = "money-tracker-entries-v1";
+  function save(){
+    try { localStorage.setItem(STORE, JSON.stringify(entries)); } catch(err){}
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(STORE);
+      if(raw){
+        var data = JSON.parse(raw);
+        if(Array.isArray(data)) entries = data;
+      }
+    } catch(err){ entries = []; }
+    entries.forEach(function(e){ if(e.id>=nextId) nextId = e.id+1; });
+  }
+  function shortDate(s){
+    var d = new Date(s+"T00:00:00");
+    if(isNaN(d)) return s;
+    return d.toLocaleDateString("en-IN",{day:"numeric",month:"short"});
+  }
+  load();
+
+  function render(){
+    var q = $("search").value.trim().toLowerCase(), f = $("filter").value;
+    var rows = entries.filter(function(e){
+      return (f==="all"||e.type===f) && e.desc.toLowerCase().indexOf(q)!==-1;
+    }).sort(function(a,b){
+      var x=a[sortKey], y=b[sortKey];
+      if(x===y) return (a.id-b.id)*sortDir;
+      return (x>y?1:-1)*sortDir;
+    });
+    var body = $("body"); body.innerHTML = "";
+    rows.forEach(function(e,i){
+      var tr = document.createElement("tr");
+      if(i===0 || rows[i-1].date!==e.date){
+        var n=1; while(i+n<rows.length && rows[i+n].date===e.date) n++;
+        var tdDt=document.createElement("td");
+        tdDt.textContent=shortDate(e.date); tdDt.rowSpan=n; tdDt.className="datecell";
+        tr.appendChild(tdDt);
+      }
+      var cells = [e.desc];
+      cells.forEach(function(t){var td=document.createElement("td");td.textContent=t;tr.appendChild(td)});
+      
+      
+      
+      var tdA = document.createElement("td");
+      tdA.className = "amt "+e.type;
+      tdA.textContent = (e.type==="gain"?"+ ":"− ")+fmt(e.amount);
+      tr.appendChild(tdA);
+      var tdD = document.createElement("td"), b = document.createElement("button");
+      b.className="del"; b.type="button"; b.textContent="✕"; b.setAttribute("aria-label","Delete "+e.desc);
+      b.onclick=function(){entries=entries.filter(function(x){return x.id!==e.id});save();render()};
+      tdD.appendChild(b); tr.appendChild(tdD);
+      body.appendChild(tr);
+    });
+    $("empty").hidden = rows.length>0;
+
+    var g=0,s=0;
+    entries.forEach(function(e){ if(e.type==="gain") g+=e.amount; else s+=e.amount; });
+    $("tGain").textContent=fmt(g); $("tSpend").textContent=fmt(s);
+    var bal=g-s, el=$("tBal");
+    el.textContent=(bal<0?"−":"")+fmt(Math.abs(bal));
+    el.style.color = bal<0?"var(--spend)":"var(--gain)";
+  }
+
+  $("form").addEventListener("submit",function(ev){
+    ev.preventDefault();
+    var amt = parseFloat($("amount").value);
+    if(!(amt>0)) return;
+    entries.push({id:nextId++,date:$("date").value,desc:$("desc").value.trim(),type:$("type").value,amount:amt});
+    $("desc").value=""; $("amount").value=""; $("desc").focus();
+    sortKey="date"; sortDir=-1; save();
+    render();
+  });
+  $("search").addEventListener("input",render);
+  $("filter").addEventListener("change",render);
+  $("clear").onclick=function(){ if(entries.length && confirm("Delete all entries?")){entries=[];save();render()} };
+  document.querySelectorAll("th[data-key]").forEach(function(th){
+    th.onclick=function(){
+      var k=th.dataset.key;
+      if(sortKey===k) sortDir*=-1; else {sortKey=k;sortDir=1}
+      render();
+    };
+  });
+  $("theme").onclick=function(){
+    var r=document.documentElement;
+    var dark = r.dataset.theme ? r.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    r.dataset.theme = dark?"light":"dark";
+  };
+  render();
+})();
+</script>
+</body>
+</html>
